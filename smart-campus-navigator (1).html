@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus Navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0A1F33;
+    --navy-2:#0F2A47;
+    --navy-3:#15375C;
+    --line:#3E6E96;
+    --cyan:#6FD5E8;
+    --amber:#FFB627;
+    --white:#F2F6FA;
+    --green:#3DDC97;
+    --red:#FF6B6B;
+    --slate:#8AA1B4;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--navy);
+    color:var(--white);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    background-image:
+      linear-gradient(var(--navy) 0%, var(--navy) 100%),
+      repeating-linear-gradient(0deg, rgba(110,150,190,0.07) 0px, rgba(110,150,190,0.07) 1px, transparent 1px, transparent 40px),
+      repeating-linear-gradient(90deg, rgba(110,150,190,0.07) 0px, rgba(110,150,190,0.07) 1px, transparent 1px, transparent 40px);
+    background-blend-mode:normal;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-track{background:var(--navy-2);}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+  .card{
+    background:rgba(15,42,71,0.7);
+    border:1px solid var(--line);
+    border-radius:10px;
+    backdrop-filter:blur(6px);
+  }
+  .eyebrow{
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--cyan);
+    font-weight:600;
+  }
+  .btn{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    border-radius:8px;
+    padding:10px 18px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:all .15s ease;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn-amber{background:var(--amber);color:#1A1200;}
+  .btn-amber:hover{background:#ffc95a;transform:translateY(-1px);}
+  .btn-outline{background:transparent;border-color:var(--line);color:var(--white);}
+  .btn-outline:hover{border-color:var(--cyan);color:var(--cyan);}
+  .btn-danger{background:transparent;border-color:var(--red);color:var(--red);}
+  .btn-danger:hover{background:rgba(255,107,107,0.12);}
+  .btn-sm{padding:6px 12px;font-size:13px;}
+  input,select,textarea{
+    background:var(--navy);
+    border:1px solid var(--line);
+    color:var(--white);
+    border-radius:6px;
+    padding:9px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    width:100%;
+    outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(111,213,232,0.15);}
+  label{font-size:12px;color:var(--slate);font-weight:600;letter-spacing:.03em;text-transform:uppercase;display:block;margin-bottom:5px;}
+  .chip{
+    padding:6px 14px;border-radius:999px;border:1px solid var(--line);font-size:13px;
+    cursor:pointer;color:var(--slate);transition:all .15s ease;white-space:nowrap;font-weight:500;
+  }
+  .chip.active{background:var(--amber);color:#1A1200;border-color:var(--amber);}
+  .chip:hover:not(.active){border-color:var(--cyan);color:var(--cyan);}
+  .pill{font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;text-transform:uppercase;}
+  .fade-in{animation:fadeIn .4s ease both;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pinDrop{0%{transform:translateY(-14px);opacity:0}60%{transform:translateY(2px);opacity:1}100%{transform:translateY(0)}}
+  .pin-anim{animation:pinDrop .5s cubic-bezier(.34,1.56,.64,1) both;}
+  @keyframes pulseRing{0%{r:14;opacity:.9}100%{r:34;opacity:0}}
+  .dash-path{stroke-dasharray:6 6;animation:dashMove 1.2s linear infinite;}
+  @keyframes dashMove{to{stroke-dashoffset:-24;}}
+  .modal-overlay{position:fixed;inset:0;background:rgba(6,14,24,0.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  .toast{background:var(--navy-3);border:1px solid var(--cyan);color:var(--white);padding:12px 16px;border-radius:8px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,0.4);}
+  .location-card{transition:transform .15s ease, border-color .15s ease;}
+  .location-card:hover{transform:translateY(-2px);border-color:var(--cyan);}
+  .scrollbar-thin{scrollbar-width:thin;}
+  @media(prefers-reduced-motion:reduce){.pin-anim,.dash-path,.fade-in{animation:none!important;}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast-root" style="position:fixed;bottom:20px;right:20px;z-index:100;display:flex;flex-direction:column;gap:8px;"></div>
+
+<script>
+/* ============================ STATE ============================ */
+let STATE = {
+  screen: 'loading',
+  profile: null,
+  locations: [],
+  admins: [],
+  view: 'list',
+  filters: { category:'All', building:'All', floor:'All', search:'' },
+  highlightId: null,
+  adminTab: 'login',
+  pendingOpen: false,
+  formPos: {x:50,y:50}
+};
+
+const CATEGORIES = ['Classroom','Lab','Office','Event','Facility'];
+const CAT_COLOR = {Classroom:'#FFB627', Lab:'#6FD5E8', Office:'#8AA1B4', Event:'#3DDC97', Facility:'#FF9F6B'};
+
+const ICON = {
+  classroom:'<path d="M3 21V7l9-4 9 4v14M3 21h18M9 21v-6h6v6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/>',
+  lab:'<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.03L14 9V3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="9" cy="17" r="1" fill="currentColor"/><circle cx="14" cy="15" r="1" fill="currentColor"/>',
+  office:'<rect x="4" y="3" width="16" height="18" rx="1" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M9 21v-5h6v5M9 8h.01M15 8h.01M9 12h.01M15 12h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  event:'<rect x="3" y="5" width="18" height="16" rx="1.5" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  facility:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.2" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  search:'<circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/>',
+  plus:'<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  map:'<path d="M9 3 3 5v16l6-2 6 2 6-2V3l-6 2-6-2Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 3v16M15 5v16" stroke="currentColor" stroke-width="1.6"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+};
+function icon(name, size=18, extra=''){ return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" style="${extra}">${ICON[name]}</svg>`; }
+
+function escapeHtml(s){
+  if(s===undefined||s===null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(){ return 'loc_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ============================ STORAGE ============================ */
+async function storageGet(key, shared){
+  try{ const r = await window.storage.get(key, shared); return r ? r.value : null; }
+  catch(e){ return null; }
+}
+async function storageSet(key, value, shared){
+  try{ await window.storage.set(key, value, shared); return true; }
+  catch(e){ console.error('storage set failed', e); return false; }
+}
+async function storageDelete(key, shared){
+  try{ await window.storage.delete(key, shared); }catch(e){}
+}
+
+async function loadAll(){
+  const [locRaw, adminRaw, profileRaw] = await Promise.all([
+    storageGet('campus_locations', true),
+    storageGet('admin_accounts', true),
+    storageGet('scn_profile', false)
+  ]);
+  STATE.locations = locRaw ? JSON.parse(locRaw) : [];
+  STATE.admins = adminRaw ? JSON.parse(adminRaw) : [];
+  STATE.profile = profileRaw ? JSON.parse(profileRaw) : null;
+  STATE.screen = STATE.profile ? 'welcome-back' : 'role-select';
+  render();
+}
+async function persistLocations(){ await storageSet('campus_locations', JSON.stringify(STATE.locations), true); }
+async function persistAdmins(){ await storageSet('admin_accounts', JSON.stringify(STATE.admins), true); }
+async function persistProfile(){ await storageSet('scn_profile', JSON.stringify(STATE.profile), false); }
+
+/* ============================ TOAST ============================ */
+function toast(msg, tone='info'){
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = 'toast fade-in';
+  if(tone==='error'){ el.style.borderColor = 'var(--red)'; }
+  if(tone==='success'){ el.style.borderColor = 'var(--green)'; }
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 2800);
+}
+
+/* ============================ MODAL ============================ */
+function openModal(html){
+  document.getElementById('modal-root').innerHTML = `<div class="modal-overlay" id="modal-overlay">${html}</div>`;
+  document.getElementById('modal-overlay').addEventListener('click', (e)=>{ if(e.target.id==='modal-overlay') closeModal(); });
+}
+function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
+
+/* ============================ RENDER DISPATCH ============================ */
+function render(){
+  const app = document.getElementById('app');
+  if(STATE.screen==='loading') app.innerHTML = screenLoading();
+  else if(STATE.screen==='welcome-back') app.innerHTML = screenWelcomeBack();
+  else if(STATE.screen==='role-select') app.innerHTML = screenRoleSelect();
+  else if(STATE.screen==='student-login') app.innerHTML = screenStudentLogin();
+  else if(STATE.screen==='admin-login') app.innerHTML = screenAdminLogin();
+  else if(STATE.screen==='dashboard') app.innerHTML = screenDashboard();
+  attachHandlers();
+}
+
+/* ============================ SHARED CHROME ============================ */
+function blueprintDecor(){
+  return `
+  <svg style="position:absolute;top:24px;right:28px;opacity:0.35" width="70" height="70" viewBox="0 0 70 70">
+    <circle cx="35" cy="35" r="32" stroke="var(--cyan)" stroke-width="1" fill="none"/>
+    <path d="M35 6v10M35 54v10M6 35h10M54 35h10" stroke="var(--cyan)" stroke-width="1"/>
+    <path d="M35 12 L40 35 L35 58 L30 35 Z" fill="var(--amber)"/>
+    <text x="35" y="20" fill="var(--cyan)" font-size="8" text-anchor="middle" font-family="JetBrains Mono">N</text>
+  </svg>
+  <div class="mono" style="position:absolute;bottom:22px;left:28px;opacity:0.5;font-size:11px;color:var(--slate);display:flex;align-items:center;gap:8px;">
+    <span style="display:inline-block;width:48px;border-top:2px solid var(--slate)"></span> SCALE 1:200
+  </div>`;
+}
+
+function screenLoading(){
+  return `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+    <div class="mono eyebrow">SMART CAMPUS NAVIGATOR</div>
+    <div style="color:var(--slate);font-size:14px;">Unrolling the blueprint…</div>
+  </div>`;
+}
+
+function screenWelcomeBack(){
+  const p = STATE.profile;
+  return `<div style="min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:24px;">
+    ${blueprintDecor()}
+    <div class="card fade-in" style="padding:40px;max-width:420px;width:100%;text-align:center;">
+      <div class="eyebrow">Welcome back</div>
+      <h1 style="font-size:28px;margin:10px 0 4px;">${escapeHtml(p.name)}</h1>
+      <div class="pill" style="background:${p.role==='admin'?'var(--amber)':'var(--cyan)'};color:#0A1F33;display:inline-block;margin-bottom:22px;">${p.role}</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-amber" onclick="continueSession()">Continue to Navigator</button>
+        <button class="btn btn-outline" onclick="switchAccount()">Not you? Switch account</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function screenRoleSelect(){
+  return `<div style="min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:24px;">
+    ${blueprintDecor()}
+    <div class="fade-in" style="max-width:520px;width:100%;text-align:center;">
+      <div class="eyebrow">Campus Wayfinding System</div>
+      <h1 style="font-size:40px;margin:14px 0 8px;line-height:1.1;">Smart Campus<br/>Navigator</h1>
+      <p style="color:var(--slate);font-size:15px;margin-bottom:32px;">Every classroom, lab, office, event and facility on campus — mapped entirely from what students and staff add. No preset data, no guesswork.</p>
+      <div class="card" style="padding:28px;display:flex;flex-direction:column;gap:14px;">
+        <div class="mono eyebrow" style="text-align:left;color:var(--slate)">SIGN IN AS</div>
+        <button class="btn btn-amber" style="justify-content:center;padding:14px;" onclick="goto('student-login')">${icon('search',18,'margin-right:4px')} I'm a Student</button>
+        <button class="btn btn-outline" style="justify-content:center;padding:14px;" onclick="goto('admin-login')">${icon('office',18,'margin-right:4px')} I'm Faculty / Admin</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function screenStudentLogin(){
+  return `<div style="min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:24px;">
+    ${blueprintDecor()}
+    <div class="card fade-in" style="padding:36px;max-width:420px;width:100%;">
+      <div class="eyebrow">Student sign-in</div>
+      <h2 style="margin:8px 0 20px;font-size:24px;">Find your way around campus</h2>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div><label>Full name</label><input id="s-name" placeholder="e.g. Priya Raman"/></div>
+        <div><label>College email</label><input id="s-email" type="email" placeholder="you@college.edu"/></div>
+        <div><label>Department (optional)</label><input id="s-dept" placeholder="e.g. Computer Science"/></div>
+      </div>
+      <button class="btn btn-amber" style="width:100%;justify-content:center;margin-top:20px;" onclick="submitStudentLogin()">Enter Navigator</button>
+      <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:10px;" onclick="goto('role-select')">Back</button>
+    </div>
+  </div>`;
+}
+
+function screenAdminLogin(){
+  const isLogin = STATE.adminTab==='login';
+  return `<div style="min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:24px;">
+    ${blueprintDecor()}
+    <div class="card fade-in" style="padding:36px;max-width:420px;width:100%;">
+      <div class="eyebrow">Faculty / Admin access</div>
+      <h2 style="margin:8px 0 16px;font-size:24px;">Manage the campus blueprint</h2>
+      <div style="display:flex;gap:8px;margin-bottom:18px;">
+        <div class="chip ${isLogin?'active':''}" onclick="setAdminTab('login')">Log in</div>
+        <div class="chip ${!isLogin?'active':''}" onclick="setAdminTab('register')">Register</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        ${!isLogin ? `<div><label>Full name</label><input id="a-name" placeholder="e.g. Dr. Karthik S"/></div>` : ''}
+        <div><label>Email</label><input id="a-email" type="email" placeholder="you@college.edu"/></div>
+        <div><label>Password</label><input id="a-pass" type="password" placeholder="••••••••"/></div>
+      </div>
+      <button class="btn btn-amber" style="width:100%;justify-content:center;margin-top:20px;" onclick="${isLogin?'submitAdminLogin()':'submitAdminRegister()'}">${isLogin?'Log in':'Create admin account'}</button>
+      <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:10px;" onclick="goto('role-select')">Back</button>
+      ${STATE.admins.length===0 ? `<div style="margin-top:14px;font-size:12px;color:var(--slate);text-align:center;">No admin account exists yet — register the first one to set up the system.</div>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ============================ DASHBOARD ============================ */
+function getBuildings(){
+  return [...new Set(STATE.locations.filter(l=>l.status==='approved').map(l=>l.building))].sort();
+}
+function getFloors(){
+  const items = STATE.locations.filter(l=>l.status==='approved' && (STATE.filters.building==='All' || l.building===STATE.filters.building));
+  return [...new Set(items.map(l=>l.floor))].sort();
+}
+function filteredLocations(){
+  const f = STATE.filters;
+  return STATE.locations.filter(l=>{
+    if(l.status!=='approved') return false;
+    if(f.category!=='All' && l.category!==f.category) return false;
+    if(f.building!=='All' && l.building!==f.building) return false;
+    if(f.floor!=='All' && l.floor!==f.floor) return false;
+    if(f.search){
+      const hay = (l.name+' '+l.building+' '+l.floor+' '+l.room+' '+l.description).toLowerCase();
+      if(!hay.includes(f.search.toLowerCase())) return false;
+    }
+    return true;
+  });
+}
+function pendingCount(){ return STATE.locations.filter(l=>l.status==='pending').length; }
+
+function screenDashboard(){
+  const p = STATE.profile;
+  const buildings = getBuildings();
+  const floors = getFloors();
+  const results = filteredLocations();
+  return `
+  <div style="min-height:100vh;">
+    <div style="border-bottom:1px solid var(--line);background:rgba(10,31,51,0.85);position:sticky;top:0;z-index:10;backdrop-filter:blur(6px);">
+      <div style="max-width:1200px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:34px;height:34px;border:1.5px solid var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;">${icon('map',18,'color:var(--amber)')}</div>
+          <div>
+            <div style="font-family:'Space Grotesk';font-weight:700;font-size:15px;line-height:1;">Smart Campus Navigator</div>
+            <div class="mono" style="font-size:10px;color:var(--slate);">BLUEPRINT ACTIVE</div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:200px;position:relative;">
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--slate);">${icon('search',16)}</span>
+          <input id="search-box" placeholder="Search rooms, labs, events, facilities…" style="padding-left:36px;" value="${escapeHtml(STATE.filters.search)}" oninput="setSearch(this.value)"/>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="pill" style="background:${p.role==='admin'?'var(--amber)':'var(--cyan)'};color:#0A1F33;">${p.role}</div>
+          <div style="font-size:13px;">${escapeHtml(p.name)}</div>
+          <button class="btn btn-outline btn-sm" onclick="logout()">${icon('logout',15)}</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="max-width:1200px;margin:0 auto;padding:20px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;">
+        <div class="chip ${STATE.filters.category==='All'?'active':''}" onclick="setFilter('category','All')">All</div>
+        ${CATEGORIES.map(c=>`<div class="chip ${STATE.filters.category===c?'active':''}" onclick="setFilter('category','${c}')">${c}</div>`).join('')}
+        <div style="flex:1"></div>
+        <select style="width:auto;" onchange="setFilter('building', this.value)">
+          <option value="All">All buildings</option>
+          ${buildings.map(b=>`<option value="${escapeHtml(b)}" ${STATE.filters.building===b?'selected':''}>${escapeHtml(b)}</option>`).join('')}
+        </select>
+        <select style="width:auto;" onchange="setFilter('floor', this.value)">
+          <option value="All">All floors</option>
+          ${floors.map(f=>`<option value="${escapeHtml(f)}" ${STATE.filters.floor===f?'selected':''}>${escapeHtml(f)} Floor</option>`).join('')}
+        </select>
+        <div class="chip ${STATE.view==='list'?'active':''}" onclick="setView('list')">${icon('list',14,'margin-right:4px;vertical-align:-2px')}List</div>
+        <div class="chip ${STATE.view==='map'?'active':''}" onclick="setView('map')">${icon('map',14,'margin-right:4px;vertical-align:-2px')}Blueprint</div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+        ${p.role==='admin' ? `<button class="btn btn-amber" onclick="openLocationForm()">${icon('plus',16)} Add Location</button>` : `<button class="btn btn-amber" onclick="openLocationForm(true)">${icon('plus',16)} Suggest a Location</button>`}
+        ${p.role==='admin' ? `<button class="btn btn-outline" onclick="openPendingPanel()">Pending Suggestions ${pendingCount()>0?`<span class="pill" style="background:var(--red);color:#fff;margin-left:4px;">${pendingCount()}</span>`:''}</button>` : ''}
+      </div>
+
+      ${STATE.view==='list' ? renderListView(results) : renderMapView()}
+    </div>
+  </div>`;
+}
+
+function renderListView(results){
+  if(STATE.locations.filter(l=>l.status==='approved').length===0){
+    return `<div class="card fade-in" style="padding:60px 30px;text-align:center;">
+      <div style="font-size:15px;color:var(--slate);max-width:380px;margin:0 auto;">The blueprint is empty. ${STATE.profile.role==='admin' ? 'Add the first classroom, lab or facility to bring the campus map to life.' : 'Ask an admin to start mapping the campus, or suggest a location yourself.'}</div>
+    </div>`;
+  }
+  if(results.length===0){
+    return `<div class="card fade-in" style="padding:50px 30px;text-align:center;color:var(--slate);">No locations match your filters. Try clearing the search or category.</div>`;
+  }
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+    ${results.map(l=>`
+      <div class="card location-card fade-in" style="padding:18px;cursor:pointer;" onclick="openDetail('${l.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <span class="pill" style="background:${CAT_COLOR[l.category]};color:#0A1F33;">${l.category}</span>
+          <span class="mono" style="font-size:11px;color:var(--slate);">${escapeHtml(l.room||'—')}</span>
+        </div>
+        <div style="font-family:'Space Grotesk';font-weight:600;font-size:16px;margin-bottom:4px;">${escapeHtml(l.name)}</div>
+        <div style="font-size:12px;color:var(--slate);margin-bottom:8px;">${escapeHtml(l.building)} · ${escapeHtml(l.floor)} Floor</div>
+        <div style="font-size:13px;color:var(--white);opacity:0.8;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escapeHtml(l.description||'')}</div>
+        ${l.category==='Event' && l.timing ? `<div class="mono" style="font-size:11px;color:var(--cyan);margin-top:8px;">${icon('event',12,'vertical-align:-2px;margin-right:4px')}${escapeHtml(l.timing)}</div>` : ''}
+      </div>`).join('')}
+  </div>`;
+}
+
+function renderMapView(){
+  const f = STATE.filters;
+  if(f.building==='All' || f.floor==='All'){
+    return `<div class="card fade-in" style="padding:50px 30px;text-align:center;color:var(--slate);">Select a specific building and floor above to open its blueprint.</div>`;
+  }
+  const pins = STATE.locations.filter(l=>l.status==='approved' && l.building===f.building && l.floor===f.floor && l.x!=null && l.y!=null);
+  const highlighted = STATE.locations.find(l=>l.id===STATE.highlightId);
+  const showPath = highlighted && highlighted.building===f.building && highlighted.floor===f.floor;
+  return `
+  <div class="card fade-in" style="padding:16px;">
+    <div class="mono" style="font-size:11px;color:var(--slate);margin-bottom:10px;">${escapeHtml(f.building)} · ${escapeHtml(f.floor)} FLOOR BLUEPRINT</div>
+    <svg viewBox="0 0 1000 600" style="width:100%;height:auto;background:rgba(10,31,51,0.5);border:1px solid var(--line);border-radius:8px;">
+      ${gridLines()}
+      <rect x="20" y="20" width="960" height="560" fill="none" stroke="var(--line)" stroke-width="2"/>
+      <g>
+        <rect x="40" y="520" width="60" height="36" fill="none" stroke="var(--green)" stroke-dasharray="4 3"/>
+        <text x="70" y="542" fill="var(--green)" font-size="11" text-anchor="middle" font-family="JetBrains Mono">IN</text>
+        <text x="70" y="568" fill="var(--slate)" font-size="10" text-anchor="middle" font-family="JetBrains Mono">ENTRANCE</text>
+      </g>
+      ${showPath ? `<path class="dash-path" d="M70,520 L${highlighted.x*9.6+20},${highlighted.y*5.6+20}" stroke="var(--amber)" stroke-width="2" fill="none"/>` : ''}
+      ${pins.map(l=>`
+        <g class="pin-anim" style="cursor:pointer" onclick="openDetail('${l.id}')">
+          <circle cx="${l.x*9.6+20}" cy="${l.y*5.6+20}" r="10" fill="${CAT_COLOR[l.category]}" stroke="#0A1F33" stroke-width="2"/>
+          ${l.id===STATE.highlightId ? `<circle cx="${l.x*9.6+20}" cy="${l.y*5.6+20}" r="14" fill="none" stroke="var(--amber)" stroke-width="2"><animate attributeName="r" from="14" to="30" dur="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" from="0.9" to="0" dur="1.2s" repeatCount="indefinite"/></circle>` : ''}
+          <text x="${l.x*9.6+20}" y="${l.y*5.6+4}" fill="var(--white)" font-size="10" text-anchor="middle" font-family="JetBrains Mono">${escapeHtml(l.room||l.name.slice(0,8))}</text>
+        </g>`).join('')}
+      <g transform="translate(910,45)" opacity="0.6">
+        <circle cx="0" cy="0" r="22" stroke="var(--cyan)" stroke-width="1" fill="none"/>
+        <path d="M0 -18 L4 0 L0 18 L-4 0 Z" fill="var(--amber)"/>
+        <text x="0" y="-26" fill="var(--cyan)" font-size="9" text-anchor="middle" font-family="JetBrains Mono">N</text>
+      </g>
+    </svg>
+    ${highlighted && showPath ? `<div style="margin-top:12px;font-size:13px;color:var(--slate);">Route: Main Entrance → ${escapeHtml(highlighted.building)} → ${escapeHtml(highlighted.floor)} Floor → ${escapeHtml(highlighted.room || highlighted.name)}</div>` : ''}
+    ${pins.length===0 ? `<div style="text-align:center;padding:30px;color:var(--slate);font-size:13px;">No pinned locations on this floor yet.</div>` : ''}
+  </div>`;
+}
+function gridLines(){
+  let s='';
+  for(let x=20;x<=980;x+=48){ s+=`<line x1="${x}" y1="20" x2="${x}" y2="580" stroke="var(--line)" stroke-width="0.5" opacity="0.25"/>`; }
+  for(let y=20;y<=580;y+=48){ s+=`<line x1="20" y1="${y}" x2="980" y2="${y}" stroke="var(--line)" stroke-width="0.5" opacity="0.25"/>`; }
+  return s;
+}
+
+/* ============================ MINI POSITION PICKER ============================ */
+function miniPicker(x,y){
+  return `<svg id="mini-picker" viewBox="0 0 300 180" style="width:100%;background:rgba(10,31,51,0.6);border:1px solid var(--line);border-radius:8px;cursor:crosshair;" onclick="pickPosition(event)">
+    ${(()=>{let s='';for(let gx=0;gx<=300;gx+=30){s+=`<line x1="${gx}" y1="0" x2="${gx}" y2="180" stroke="var(--line)" stroke-width="0.5" opacity="0.3"/>`;}for(let gy=0;gy<=180;gy+=30){s+=`<line x1="0" y1="${gy}" x2="300" y2="${gy}" stroke="var(--line)" stroke-width="0.5" opacity="0.3"/>`;}return s;})()}
+    <circle id="mini-dot" cx="${x*3}" cy="${y*1.8}" r="7" fill="var(--amber)" stroke="#0A1F33" stroke-width="2"/>
+  </svg>
+  <div class="mono" style="font-size:11px;color:var(--slate);margin-top:6px;">Position: X ${x}% · Y ${y}% — click the grid to place the pin</div>`;
+}
+function pickPosition(evt){
+  const svg = document.getElementById('mini-picker');
+  const rect = svg.getBoundingClientRect();
+  const x = Math.round(((evt.clientX - rect.left) / rect.width) * 100);
+  const y = Math.round(((evt.clientY - rect.top) / rect.height) * 100);
+  STATE.formPos = {x: Math.max(0,Math.min(100,x)), y: Math.max(0,Math.min(100,y))};
+  document.getElementById('mini-dot').setAttribute('cx', STATE.formPos.x*3);
+  document.getElementById('mini-dot').setAttribute('cy', STATE.formPos.y*1.8);
+  document.querySelector('.mono[id=""]');
+  const label = document.getElementById('pos-label');
+  if(label) label.textContent = `Position: X ${STATE.formPos.x}% · Y ${STATE.formPos.y}% — click the grid to place the pin`;
+}
+
+/* ============================ FORMS / MODALS ============================ */
+function openLocationForm(isSuggestion=false, existing=null){
+  STATE.formPos = existing && existing.x!=null ? {x:existing.x,y:existing.y} : {x:50,y:50};
+  const buildingsList = getBuildings();
+  const isEdit = !!existing;
+  openModal(`
+    <div class="card fade-in" style="padding:28px;max-width:560px;width:100%;max-height:88vh;overflow-y:auto;" onclick="event.stopPropagation()">
+      <div class="eyebrow">${isEdit?'Edit location':(isSuggestion?'Suggest a location':'Add location')}</div>
+      <h3 style="margin:6px 0 18px;font-size:20px;">${isEdit?escapeHtml(existing.name):'New campus location'}</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="grid-column:1/3;"><label>Name</label><input id="f-name" placeholder="e.g. Room 204 — Digital Signal Processing Lab" value="${existing?escapeHtml(existing.name):''}"/></div>
+        <div><label>Category</label><select id="f-category">${CATEGORIES.map(c=>`<option value="${c}" ${existing&&existing.category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+        <div><label>Room / code</label><input id="f-room" placeholder="e.g. B-204" value="${existing?escapeHtml(existing.room):''}"/></div>
+        <div><label>Building</label><input id="f-building" list="building-list" placeholder="e.g. Block B" value="${existing?escapeHtml(existing.building):''}"/>
+          <datalist id="building-list">${buildingsList.map(b=>`<option value="${escapeHtml(b)}">`).join('')}</datalist>
+        </div>
+        <div><label>Floor</label><input id="f-floor" placeholder="e.g. 2nd" value="${existing?escapeHtml(existing.floor):''}"/></div>
+        <div style="grid-column:1/3;"><label>Event date / time (only for Events)</label><input id="f-timing" placeholder="e.g. 14 Aug 2026, 10:00 AM" value="${existing?escapeHtml(existing.timing||''):''}"/></div>
+        <div style="grid-column:1/3;"><label>Description</label><textarea id="f-desc" rows="3" placeholder="What will people find here?">${existing?escapeHtml(existing.description):''}</textarea></div>
+        <div style="grid-column:1/3;">
+          <label>Position on floor blueprint</label>
+          ${miniPicker(STATE.formPos.x, STATE.formPos.y)}
+          <div id="pos-label" style="display:none"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-amber" style="flex:1;justify-content:center;" onclick="saveLocationForm(${isSuggestion}, ${isEdit?`'${existing.id}'`:'null'})">${isEdit?'Save changes':(isSuggestion?'Submit suggestion':'Add to blueprint')}</button>
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>`);
+}
+
+async function saveLocationForm(isSuggestion, editId){
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-category').value;
+  const room = document.getElementById('f-room').value.trim();
+  const building = document.getElementById('f-building').value.trim();
+  const floor = document.getElementById('f-floor').value.trim();
+  const timing = document.getElementById('f-timing').value.trim();
+  const description = document.getElementById('f-desc').value.trim();
+  if(!name || !building || !floor){ toast('Name, building and floor are required.', 'error'); return; }
+
+  if(editId){
+    const loc = STATE.locations.find(l=>l.id===editId);
+    Object.assign(loc, {name,category,room,building,floor,timing,description,x:STATE.formPos.x,y:STATE.formPos.y});
+    await persistLocations();
+    toast('Location updated.', 'success');
+  } else {
+    const loc = {
+      id: uid(), name, category, room, building, floor, timing, description,
+      x: STATE.formPos.x, y: STATE.formPos.y,
+      status: isSuggestion ? 'pending' : 'approved',
+      addedBy: STATE.profile.name, addedByEmail: STATE.profile.email,
+      createdAt: new Date().toISOString()
+    };
+    STATE.locations.push(loc);
+    await persistLocations();
+    toast(isSuggestion ? 'Suggestion submitted for admin review.' : 'Location added to the blueprint.', 'success');
+  }
+  closeModal();
+  render();
+}
+
+function openDetail(id){
+  const l = STATE.locations.find(x=>x.id===id);
+  if(!l) return;
+  const isAdmin = STATE.profile.role==='admin';
+  openModal(`
+    <div class="card fade-in" style="padding:28px;max-width:480px;width:100%;" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <span class="pill" style="background:${CAT_COLOR[l.category]};color:#0A1F33;">${l.category}</span>
+        <span class="mono" style="font-size:11px;color:var(--slate);">${escapeHtml(l.room||'—')}</span>
+      </div>
+      <h2 style="margin:12px 0 4px;font-size:22px;">${escapeHtml(l.name)}</h2>
+      <div style="color:var(--slate);font-size:13px;margin-bottom:14px;">${escapeHtml(l.building)} · ${escapeHtml(l.floor)} Floor</div>
+      <div style="font-size:14px;line-height:1.5;color:var(--white);opacity:0.9;">${escapeHtml(l.description)||'<em style="color:var(--slate)">No description added.</em>'}</div>
+      ${l.category==='Event' && l.timing ? `<div class="mono" style="margin-top:12px;font-size:12px;color:var(--cyan);">${icon('event',12,'vertical-align:-2px;margin-right:4px')}${escapeHtml(l.timing)}</div>` : ''}
+      <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="showOnBlueprint('${l.id}')">${icon('map',15)} Show on Blueprint</button>
+        ${isAdmin ? `<button class="btn btn-outline" onclick="closeModal();openLocationForm(false, STATE.locations.find(x=>x.id==='${l.id}'))">Edit</button>` : ''}
+        ${isAdmin ? `<button class="btn btn-danger" onclick="deleteLocation('${l.id}')">Delete</button>` : ''}
+      </div>
+    </div>`);
+}
+
+function showOnBlueprint(id){
+  const l = STATE.locations.find(x=>x.id===id);
+  STATE.filters.building = l.building;
+  STATE.filters.floor = l.floor;
+  STATE.view = 'map';
+  STATE.highlightId = id;
+  closeModal();
+  render();
+}
+
+async function deleteLocation(id){
+  STATE.locations = STATE.locations.filter(l=>l.id!==id);
+  await persistLocations();
+  closeModal();
+  toast('Location removed.', 'success');
+  render();
+}
+
+function openPendingPanel(){
+  const pending = STATE.locations.filter(l=>l.status==='pending');
+  openModal(`
+    <div class="card fade-in" style="padding:28px;max-width:560px;width:100%;max-height:82vh;overflow-y:auto;" onclick="event.stopPropagation()">
+      <div class="eyebrow">Awaiting review</div>
+      <h3 style="margin:6px 0 18px;font-size:20px;">Pending suggestions (${pending.length})</h3>
+      ${pending.length===0 ? `<div style="color:var(--slate);font-size:14px;">Nothing waiting on you right now.</div>` : pending.map(l=>`
+        <div class="card" style="padding:14px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;">
+            <div>
+              <div style="font-weight:600;">${escapeHtml(l.name)}</div>
+              <div style="font-size:12px;color:var(--slate);">${escapeHtml(l.category)} · ${escapeHtml(l.building)}, ${escapeHtml(l.floor)} Floor</div>
+              <div style="font-size:11px;color:var(--slate);margin-top:4px;">Suggested by ${escapeHtml(l.addedBy)}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn btn-amber btn-sm" onclick="reviewSuggestion('${l.id}', true)">Approve</button>
+            <button class="btn btn-danger btn-sm" onclick="reviewSuggestion('${l.id}', false)">Reject</button>
+          </div>
+        </div>`).join('')}
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="closeModal()">Close</button>
+    </div>`);
+}
+async function reviewSuggestion(id, approve){
+  if(approve){
+    STATE.locations.find(l=>l.id===id).status = 'approved';
+  } else {
+    STATE.locations = STATE.locations.filter(l=>l.id!==id);
+  }
+  await persistLocations();
+  toast(approve ? 'Suggestion approved and live on the blueprint.' : 'Suggestion rejected.', 'success');
+  openPendingPanel();
+  render();
+}
+
+/* ============================ AUTH ACTIONS ============================ */
+function goto(screen){ STATE.screen = screen; render(); }
+function setAdminTab(tab){ STATE.adminTab = tab; render(); }
+
+async function submitStudentLogin(){
+  const name = document.getElementById('s-name').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const dept = document.getElementById('s-dept').value.trim();
+  if(!name || !email){ toast('Please enter your name and email.', 'error'); return; }
+  STATE.profile = { role:'student', name, email, department: dept };
+  await persistProfile();
+  STATE.screen = 'dashboard';
+  render();
+  toast(`Welcome, ${name}.`, 'success');
+}
+
+async function submitAdminRegister(){
+  const name = document.getElementById('a-name').value.trim();
+  const email = document.getElementById('a-email').value.trim();
+  const pass = document.getElementById('a-pass').value;
+  if(!name || !email || !pass){ toast('All fields are required.', 'error'); return; }
+  if(STATE.admins.find(a=>a.email===email)){ toast('An admin account with this email already exists.', 'error'); return; }
+  STATE.admins.push({name,email,password:pass});
+  await persistAdmins();
+  STATE.profile = { role:'admin', name, email };
+  await persistProfile();
+  STATE.screen = 'dashboard';
+  render();
+  toast('Admin account created.', 'success');
+}
+
+async function submitAdminLogin(){
+  const email = document.getElementById('a-email').value.trim();
+  const pass = document.getElementById('a-pass').value;
+  const acc = STATE.admins.find(a=>a.email===email && a.password===pass);
+  if(!acc){ toast('Incorrect email or password.', 'error'); return; }
+  STATE.profile = { role:'admin', name: acc.name, email: acc.email };
+  await persistProfile();
+  STATE.screen = 'dashboard';
+  render();
+  toast(`Welcome back, ${acc.name}.`, 'success');
+}
+
+function continueSession(){ STATE.screen = 'dashboard'; render(); }
+async function switchAccount(){ await storageDelete('scn_profile', false); STATE.profile = null; STATE.screen = 'role-select'; render(); }
+async function logout(){ await storageDelete('scn_profile', false); STATE.profile = null; STATE.screen = 'role-select'; STATE.filters = { category:'All', building:'All', floor:'All', search:'' }; STATE.view='list'; render(); }
+
+/* ============================ FILTER ACTIONS ============================ */
+function setFilter(key, val){ STATE.filters[key] = val; if(key==='building') STATE.filters.floor='All'; render(); }
+function setSearch(val){ STATE.filters.search = val; renderResultsOnly(); }
+function renderResultsOnly(){ render(); const box=document.getElementById('search-box'); if(box){ box.focus(); box.setSelectionRange(box.value.length,box.value.length); } }
+function setView(v){ STATE.view = v; render(); }
+
+function attachHandlers(){ /* reserved for future event delegation needs */ }
+
+loadAll();
+</script>
+</body>
+</html>
